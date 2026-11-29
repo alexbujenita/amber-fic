@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -96,5 +97,33 @@ class AmberficTest {
 
         // when we call the create method on a file instead of a directory then it throws an error
         assertThatThrownBy(() -> Amberfic.create(file)).isInstanceOf(SourceNotDirectoryException.class);
+    }
+
+    @Test
+    void verifiesAgainstAChecksum(@TempDir Path dir) throws IOException {
+        // given a manifest after create run
+        final Path testFolder = Files.createDirectories(dir.resolve("test"));
+        final Path file1 = dir.resolve("1.jpg");
+        final Path file2 = dir.resolve("2.jpg");
+        final Path subFile = testFolder.resolve("a.txt");
+        Files.writeString(subFile, "ABC");
+        Files.writeString(file1, "something");
+        Files.writeString(file2, "something else");
+
+        Amberfic.create(dir);
+
+        // when we call verify on the same path
+        final VerificationReport verifyReport = Amberfic.verify(dir);
+
+        // then we have the expected outcome
+        final Map<SummaryOutcome, Long> expected = Map.of(
+                SummaryOutcome.PASSED, 3L,
+                SummaryOutcome.FAILED, 0L,
+                SummaryOutcome.MISSING_FROM_MANIFEST, 0L,
+                SummaryOutcome.MISSING_FROM_SCAN, 0L,
+                SummaryOutcome.UNREADABLE, 0L);
+
+        assertThat(verifyReport.ignoredCount()).isZero();
+        assertThat(verifyReport.counts()).containsExactlyInAnyOrderEntriesOf(expected);
     }
 }

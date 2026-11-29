@@ -8,7 +8,7 @@ import picocli.CommandLine;
         mixinStandardHelpOptions = true,
         description = "Provides utilities to perform checks on files.",
         versionProvider = AmberficVersion.class,
-        subcommands = {CreateCommand.class})
+        subcommands = {CreateCommand.class, VerifyCommand.class})
 public class AmberficCLI {
 
     void main(String... args) {

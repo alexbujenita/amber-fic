@@ -1,0 +1,5 @@
+package io.github.alexbujenita.amberfic.core;
+
+import java.util.Map;
+
+public record VerificationReport(Map<SummaryOutcome, Long> counts, int ignoredCount) {}

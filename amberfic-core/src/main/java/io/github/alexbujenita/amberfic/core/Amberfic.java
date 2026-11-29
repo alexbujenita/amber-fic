@@ -58,4 +58,19 @@ public final class Amberfic {
         final ChecksumWriter checksumWriter = new ChecksumWriter(entries);
         checksumWriter.write(manifestFilePath);
     }
+
+    public static VerificationReport verify(Path root) throws IOException {
+        final Hasher hasher = new Hasher();
+        final String manifestFileName = ManifestFiles.fileName(hasher.getAlgorithm());
+        final Path manifestPath = root.resolve(manifestFileName);
+
+        final ChecksumManifest manifest = new ChecksumReader().parseChecksum(manifestPath);
+        final Results verifyWalkResults = new FileWalker().walk(root, false, manifestPath);
+        final List<IntegrityCheckResult> checkResults =
+                new IntegrityChecker(verifyWalkResults.scannedFiles(), manifest).calculateIntegrityResults();
+
+        return new VerificationReport(
+                IntegritySummary.of(checkResults).counts(),
+                verifyWalkResults.ignored().size());
+    }
 }

@@ -20,14 +20,21 @@ class FileSelectorVisitor extends SimpleFileVisitor<Path> {
     private final List<IgnoredEntry> ignoredEntries;
     /** The path from where we start the scan */
     private final Path rootPath;
+    /** A path to be left outside any list */
+    private final Path skipPath;
     /** If this is true, hidden folders will be traversed and hidden files will be reported for hashing. Junk files and dirs are still ignored */
     private final boolean includeHidden;
 
     FileSelectorVisitor(
-            List<ScannedFile> scannedFiles, List<IgnoredEntry> ignoredEntries, Path rootPath, boolean includeHidden) {
+            List<ScannedFile> scannedFiles,
+            List<IgnoredEntry> ignoredEntries,
+            Path rootPath,
+            boolean includeHidden,
+            Path skipPath) {
         this.scannedFiles = scannedFiles;
         this.ignoredEntries = ignoredEntries;
         this.rootPath = rootPath;
+        this.skipPath = skipPath;
         this.includeHidden = includeHidden;
     }
 
@@ -54,6 +61,9 @@ class FileSelectorVisitor extends SimpleFileVisitor<Path> {
 
     @Override
     public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+        if (file.equals(skipPath)) {
+            return FileVisitResult.CONTINUE;
+        }
         if (shouldKeepFile(file, attrs)) {
             this.scannedFiles.add(new ScannedFile(file, getStandardizedPath(file), attrs.size()));
         } else {

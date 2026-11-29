@@ -1,6 +1,6 @@
 package io.github.alexbujenita.amberfic.core;
 
-enum SummaryOutcome {
+public enum SummaryOutcome {
     PASSED,
     FAILED,
     MISSING_FROM_MANIFEST,

@@ -19,13 +19,18 @@ final class FileWalker {
      * @throws IOException Mostly OS and FS errors
      */
     Results walk(Path path) throws IOException {
-        return this.walk(path, false);
+        return this.walk(path, false, null);
     }
 
     Results walk(Path path, boolean includeHidden) throws IOException {
+        return this.walk(path, includeHidden, null);
+    }
+
+    // A null skipPath won't skip anything
+    Results walk(Path path, boolean includeHidden, Path skipPath) throws IOException {
         List<ScannedFile> scannedFiles = new ArrayList<>();
         List<IgnoredEntry> ignoredEntries = new ArrayList<>();
-        Files.walkFileTree(path, new FileSelectorVisitor(scannedFiles, ignoredEntries, path, includeHidden));
+        Files.walkFileTree(path, new FileSelectorVisitor(scannedFiles, ignoredEntries, path, includeHidden, skipPath));
         scannedFiles.sort(COMPARE_FILE_NAMES);
 
         return new Results(scannedFiles, ignoredEntries);

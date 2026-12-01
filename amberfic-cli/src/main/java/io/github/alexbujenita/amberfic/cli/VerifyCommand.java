@@ -4,6 +4,7 @@ import io.github.alexbujenita.amberfic.core.Amberfic;
 import io.github.alexbujenita.amberfic.core.SummaryOutcome;
 import io.github.alexbujenita.amberfic.core.VerificationReport;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.nio.file.Path;
 import java.util.concurrent.Callable;
 import picocli.CommandLine;
@@ -14,7 +15,8 @@ import picocli.CommandLine;
                 "Verifies all files recursively in the provided folder against a manifest and outputs the results.")
 public class VerifyCommand implements Callable<Integer> {
 
-    private static final String SUCCESS_MESSAGE = "Successfully verified %s. %d files match the manifest.";
+    private static final String VERIFY_MESSAGE = "Verified %s. %d %s the manifest.";
+    private static final String FAILED_MESSAGE = "%d %s didn't match the manifest:";
 
     @CommandLine.Parameters(
             paramLabel = "<folder>",
@@ -30,11 +32,18 @@ public class VerifyCommand implements Callable<Integer> {
 
         printOutcome(report);
 
-        return 0;
+        return report.failedPaths().isEmpty() ? 0 : 1;
     }
 
     private void printOutcome(VerificationReport verifyOutcome) {
+        final PrintWriter out = spec.commandLine().getOut();
         final long passedCount = verifyOutcome.counts().get(SummaryOutcome.PASSED);
-        spec.commandLine().getOut().println(SUCCESS_MESSAGE.formatted(folder, passedCount));
+        final String matchLabel = passedCount == 1 ? "file matches" : "files match";
+        out.println(VERIFY_MESSAGE.formatted(folder, passedCount, matchLabel));
+        if (!verifyOutcome.failedPaths().isEmpty()) {
+            final int failedCount = verifyOutcome.failedPaths().size();
+            out.println(FAILED_MESSAGE.formatted(failedCount, failedCount == 1 ? "file" : "files"));
+            verifyOutcome.failedPaths().forEach(failed -> out.println("- " + failed));
+        }
     }
 }

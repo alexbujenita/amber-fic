@@ -47,7 +47,32 @@ class VerifyTest {
 
         assertThat(errorWriter.toString()).isEmpty();
         assertThat(exitCodeVerify).isZero();
+        assertThat(outWriter).hasToString("Verified " + dir + ". 3 files match the manifest." + System.lineSeparator());
+    }
+
+    @Test
+    void verifyListsACorruptedFileAndExitsOne(@TempDir Path dir) throws IOException {
+        // given a manifest after create run
+        final Path testFolder = Files.createDirectories(dir.resolve("test"));
+        final Path file1 = dir.resolve("1.jpg");
+        final Path file2 = dir.resolve("2.jpg");
+        final Path subFile = testFolder.resolve("a.txt");
+        Files.writeString(subFile, "ABC");
+        Files.writeString(file1, "something");
+        Files.writeString(file2, "something else");
+
+        Amberfic.create(dir);
+
+        // when we modify a file and call the verify command then we get a correct outcome
+        Files.writeString(subFile, "abc");
+        final String[] argsVerify = {"verify", dir.toString()};
+        final int exitCodeVerify = AmberficCLI.run(cmd, argsVerify);
+
+        assertThat(errorWriter.toString()).isEmpty();
+        assertThat(exitCodeVerify).isOne();
         assertThat(outWriter)
-                .hasToString("Successfully verified " + dir + ". 3 files match the manifest." + System.lineSeparator());
+                .hasToString("Verified " + dir + ". 2 files match the manifest." + System.lineSeparator()
+                        + "1 file didn't match the manifest:" + System.lineSeparator()
+                        + "- test/a.txt" + System.lineSeparator());
     }
 }

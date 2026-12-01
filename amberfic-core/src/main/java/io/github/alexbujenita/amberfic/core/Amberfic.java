@@ -71,6 +71,15 @@ public final class Amberfic {
 
         return new VerificationReport(
                 IntegritySummary.of(checkResults).counts(),
-                verifyWalkResults.ignored().size());
+                verifyWalkResults.ignored().size(),
+                failedPaths(checkResults));
+    }
+
+    private static List<String> failedPaths(List<IntegrityCheckResult> checkResults) {
+        return checkResults.stream()
+                .filter(IntegrityCheckResult.Failed.class::isInstance)
+                .map(IntegrityCheckResult.Failed.class::cast)
+                .map(IntegrityCheckResult.Failed::filePath)
+                .toList();
     }
 }

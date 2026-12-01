@@ -125,5 +125,36 @@ class AmberficTest {
 
         assertThat(verifyReport.ignoredCount()).isZero();
         assertThat(verifyReport.counts()).containsExactlyInAnyOrderEntriesOf(expected);
+        assertThat(verifyReport.failedPaths()).isEmpty();
+    }
+
+    @Test
+    void verifyReportsCorruptedFiles(@TempDir Path dir) throws IOException {
+        // given a manifest after create run
+        final Path testFolder = Files.createDirectories(dir.resolve("test"));
+        final Path file1 = dir.resolve("1.jpg");
+        final Path file2 = dir.resolve("2.jpg");
+        final Path subFile = testFolder.resolve("a.txt");
+        Files.writeString(subFile, "ABC");
+        Files.writeString(file1, "something");
+        Files.writeString(file2, "something else");
+
+        Amberfic.create(dir);
+
+        // when we change a file and call verify on the same path
+        Files.writeString(subFile, "abc");
+        final VerificationReport verifyReport = Amberfic.verify(dir);
+
+        // then we have the expected outcome
+        final Map<SummaryOutcome, Long> expected = Map.of(
+                SummaryOutcome.PASSED, 2L,
+                SummaryOutcome.FAILED, 1L,
+                SummaryOutcome.MISSING_FROM_MANIFEST, 0L,
+                SummaryOutcome.MISSING_FROM_SCAN, 0L,
+                SummaryOutcome.UNREADABLE, 0L);
+
+        assertThat(verifyReport.ignoredCount()).isZero();
+        assertThat(verifyReport.counts()).containsExactlyInAnyOrderEntriesOf(expected);
+        assertThat(verifyReport.failedPaths()).containsExactly("test/a.txt");
     }
 }

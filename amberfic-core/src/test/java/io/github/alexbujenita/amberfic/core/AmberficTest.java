@@ -157,4 +157,35 @@ class AmberficTest {
         assertThat(verifyReport.counts()).containsExactlyInAnyOrderEntriesOf(expected);
         assertThat(verifyReport.failedPaths()).containsExactly("test/a.txt");
     }
+
+    @Test
+    void verifyReportsMissingFiles(@TempDir Path dir) throws IOException {
+        // given a manifest after create run
+        final Path testFolder = Files.createDirectories(dir.resolve("test"));
+        final Path file1 = dir.resolve("1.jpg");
+        final Path file2 = dir.resolve("2.jpg");
+        final Path subFile = testFolder.resolve("a.txt");
+        Files.writeString(subFile, "ABC");
+        Files.writeString(file1, "something");
+        Files.writeString(file2, "something else");
+
+        Amberfic.create(dir);
+
+        // when we delete a file and call verify on the same path
+        Files.delete(file2);
+        final VerificationReport verifyReport = Amberfic.verify(dir);
+
+        // then we have the expected outcome
+        final Map<SummaryOutcome, Long> expected = Map.of(
+                SummaryOutcome.PASSED, 2L,
+                SummaryOutcome.FAILED, 0L,
+                SummaryOutcome.MISSING_FROM_MANIFEST, 0L,
+                SummaryOutcome.MISSING_FROM_SCAN, 1L,
+                SummaryOutcome.UNREADABLE, 0L);
+
+        assertThat(verifyReport.ignoredCount()).isZero();
+        assertThat(verifyReport.counts()).containsExactlyInAnyOrderEntriesOf(expected);
+        assertThat(verifyReport.failedPaths()).isEmpty();
+        assertThat(verifyReport.missingPaths()).containsExactly("2.jpg");
+    }
 }

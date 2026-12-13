@@ -17,6 +17,7 @@ public class VerifyCommand implements Callable<Integer> {
 
     private static final String VERIFY_MESSAGE = "Verified %s. %d %s the manifest.";
     private static final String FAILED_MESSAGE = "%d %s didn't match the manifest:";
+    private static final String MISSING_MESSAGE = "%d %s missing:";
 
     @CommandLine.Parameters(
             paramLabel = "<folder>",
@@ -32,7 +33,7 @@ public class VerifyCommand implements Callable<Integer> {
 
         printOutcome(report);
 
-        return report.failedPaths().isEmpty() ? 0 : 1;
+        return report.hasProblems() ? 1 : 0;
     }
 
     private void printOutcome(VerificationReport verifyOutcome) {
@@ -44,6 +45,11 @@ public class VerifyCommand implements Callable<Integer> {
             final int failedCount = verifyOutcome.failedPaths().size();
             out.println(FAILED_MESSAGE.formatted(failedCount, failedCount == 1 ? "file" : "files"));
             verifyOutcome.failedPaths().forEach(failed -> out.println("- " + failed));
+        }
+        if (!verifyOutcome.missingPaths().isEmpty()) {
+            final int missingCount = verifyOutcome.missingPaths().size();
+            out.println(MISSING_MESSAGE.formatted(missingCount, missingCount == 1 ? "file is" : "files are"));
+            verifyOutcome.missingPaths().forEach(missing -> out.println("- " + missing));
         }
     }
 }

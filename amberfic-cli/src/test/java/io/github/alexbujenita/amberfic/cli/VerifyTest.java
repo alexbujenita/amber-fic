@@ -75,4 +75,30 @@ class VerifyTest {
                         + "1 file didn't match the manifest:" + System.lineSeparator()
                         + "- test/a.txt" + System.lineSeparator());
     }
+
+    @Test
+    void verifyListsADeletedFileAndExitsOne(@TempDir Path dir) throws IOException {
+        // given a manifest after create run
+        final Path testFolder = Files.createDirectories(dir.resolve("test"));
+        final Path file1 = dir.resolve("1.jpg");
+        final Path file2 = dir.resolve("2.jpg");
+        final Path subFile = testFolder.resolve("a.txt");
+        Files.writeString(subFile, "ABC");
+        Files.writeString(file1, "something");
+        Files.writeString(file2, "something else");
+
+        Amberfic.create(dir);
+
+        // when we delete a file and call the verify command then we get a correct outcome
+        Files.delete(file2);
+        final String[] argsVerify = {"verify", dir.toString()};
+        final int exitCodeVerify = AmberficCLI.run(cmd, argsVerify);
+
+        assertThat(errorWriter.toString()).isEmpty();
+        assertThat(exitCodeVerify).isOne();
+        assertThat(outWriter)
+                .hasToString("Verified " + dir + ". 2 files match the manifest." + System.lineSeparator()
+                        + "1 file is missing:" + System.lineSeparator()
+                        + "- 2.jpg" + System.lineSeparator());
+    }
 }

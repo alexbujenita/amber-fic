@@ -10,7 +10,7 @@ public record VerificationReport(
         List<String> missingPaths,
         List<String> newPaths) {
     public boolean hasProblems() {
-        final boolean allGood = failedPaths.isEmpty() && missingPaths.isEmpty();
+        final boolean allGood = failedPaths.isEmpty() && missingPaths.isEmpty() && newPaths.isEmpty();
         return !allGood;
     }
 }

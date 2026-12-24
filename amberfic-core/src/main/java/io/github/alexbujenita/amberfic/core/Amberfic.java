@@ -73,7 +73,8 @@ public final class Amberfic {
                 IntegritySummary.of(checkResults).counts(),
                 verifyWalkResults.ignored().size(),
                 pathsOf(checkResults, IntegrityCheckResult.Failed.class),
-                pathsOf(checkResults, IntegrityCheckResult.MissingFromScan.class));
+                pathsOf(checkResults, IntegrityCheckResult.MissingFromScan.class),
+                pathsOf(checkResults, IntegrityCheckResult.MissingFromManifest.class));
     }
 
     private static <T extends IntegrityCheckResult> List<String> pathsOf(

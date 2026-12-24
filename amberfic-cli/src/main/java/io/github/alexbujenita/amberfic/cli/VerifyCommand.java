@@ -6,6 +6,7 @@ import io.github.alexbujenita.amberfic.core.VerificationReport;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.Callable;
 import picocli.CommandLine;
 
@@ -42,20 +43,18 @@ public class VerifyCommand implements Callable<Integer> {
         final long passedCount = verifyOutcome.counts().get(SummaryOutcome.PASSED);
         final String matchLabel = passedCount == 1 ? "file matches" : "files match";
         out.println(VERIFY_MESSAGE.formatted(folder, passedCount, matchLabel));
-        if (!verifyOutcome.failedPaths().isEmpty()) {
-            final int failedCount = verifyOutcome.failedPaths().size();
-            out.println(FAILED_MESSAGE.formatted(failedCount, failedCount == 1 ? "file" : "files"));
-            verifyOutcome.failedPaths().forEach(failed -> out.println("- " + failed));
+
+        printFileList(out, FAILED_MESSAGE, "file", "files", verifyOutcome.failedPaths());
+        printFileList(out, MISSING_MESSAGE, "file is", "files are", verifyOutcome.missingPaths());
+        printFileList(out, NEW_MESSAGE, "file is", "files are", verifyOutcome.newPaths());
+    }
+
+    private static void printFileList(
+            PrintWriter out, String heading, String singular, String plural, List<String> files) {
+        if (files.isEmpty()) {
+            return;
         }
-        if (!verifyOutcome.missingPaths().isEmpty()) {
-            final int missingCount = verifyOutcome.missingPaths().size();
-            out.println(MISSING_MESSAGE.formatted(missingCount, missingCount == 1 ? "file is" : "files are"));
-            verifyOutcome.missingPaths().forEach(missing -> out.println("- " + missing));
-        }
-        if (!verifyOutcome.newPaths().isEmpty()) {
-            final int newCount = verifyOutcome.newPaths().size();
-            out.println(NEW_MESSAGE.formatted(newCount, newCount == 1 ? "file is" : "files are"));
-            verifyOutcome.newPaths().forEach(newPath -> out.println("- " + newPath));
-        }
+        out.println(heading.formatted(files.size(), files.size() == 1 ? singular : plural));
+        files.forEach(file -> out.println("- " + file));
     }
 }

@@ -15,6 +15,8 @@ import picocli.CommandLine;
 
 class VerifyTest {
 
+    private static final String LINE_SEPARATOR = System.lineSeparator();
+
     CommandLine cmd;
     StringWriter outWriter;
     StringWriter errorWriter;
@@ -47,7 +49,7 @@ class VerifyTest {
 
         assertThat(errorWriter.toString()).isEmpty();
         assertThat(exitCodeVerify).isZero();
-        assertThat(outWriter).hasToString("Verified " + dir + ". 3 files match the manifest." + System.lineSeparator());
+        assertThat(outWriter).hasToString("Verified " + dir + ". 3 files match the manifest." + LINE_SEPARATOR);
     }
 
     @Test
@@ -71,9 +73,9 @@ class VerifyTest {
         assertThat(errorWriter.toString()).isEmpty();
         assertThat(exitCodeVerify).isOne();
         assertThat(outWriter)
-                .hasToString("Verified " + dir + ". 2 files match the manifest." + System.lineSeparator()
-                        + "1 file didn't match the manifest:" + System.lineSeparator()
-                        + "- test/a.txt" + System.lineSeparator());
+                .hasToString("Verified " + dir + ". 2 files match the manifest." + LINE_SEPARATOR
+                        + "1 file didn't match the manifest:" + LINE_SEPARATOR
+                        + "- test/a.txt" + LINE_SEPARATOR);
     }
 
     @Test
@@ -97,9 +99,9 @@ class VerifyTest {
         assertThat(errorWriter.toString()).isEmpty();
         assertThat(exitCodeVerify).isOne();
         assertThat(outWriter)
-                .hasToString("Verified " + dir + ". 2 files match the manifest." + System.lineSeparator()
-                        + "1 file is missing:" + System.lineSeparator()
-                        + "- 2.jpg" + System.lineSeparator());
+                .hasToString("Verified " + dir + ". 2 files match the manifest." + LINE_SEPARATOR
+                        + "1 file is missing:" + LINE_SEPARATOR
+                        + "- 2.jpg" + LINE_SEPARATOR);
     }
 
     @Test
@@ -124,8 +126,49 @@ class VerifyTest {
         assertThat(errorWriter.toString()).isEmpty();
         assertThat(exitCodeVerify).isOne();
         assertThat(outWriter)
-                .hasToString("Verified " + dir + ". 3 files match the manifest." + System.lineSeparator()
-                        + "1 file is not in the manifest:" + System.lineSeparator()
-                        + "- 3.jpg" + System.lineSeparator());
+                .hasToString("Verified " + dir + ". 3 files match the manifest." + LINE_SEPARATOR
+                        + "1 file is not in the manifest:" + LINE_SEPARATOR
+                        + "- 3.jpg" + LINE_SEPARATOR);
+    }
+
+    @Test
+    void verifyListsFailedMissingAndNewFilesAndExitsOne(@TempDir Path dir) throws IOException {
+        // given a manifest after create run
+        final Path testFolder = Files.createDirectories(dir.resolve("test"));
+        final Path file1 = dir.resolve("1.jpg");
+        final Path file2 = dir.resolve("2.jpg");
+        final Path subFile = testFolder.resolve("a.txt");
+        Files.writeString(subFile, "ABC");
+        Files.writeString(file1, "something");
+        Files.writeString(file2, "something else");
+
+        Amberfic.create(dir);
+
+        // when we add a new file
+        final Path newFile = dir.resolve("3.jpg");
+        Files.writeString(newFile, "something new");
+
+        // and we "corrupt" one
+        Files.writeString(file2, "corrupted...");
+
+        // and we delete one
+        Files.delete(subFile);
+
+        // and call the verify command
+
+        final String[] argsVerify = {"verify", dir.toString()};
+        final int exitCodeVerify = AmberficCLI.run(cmd, argsVerify);
+
+        // then all those scenarios are reported correctly
+        assertThat(errorWriter.toString()).isEmpty();
+        assertThat(exitCodeVerify).isOne();
+        assertThat(outWriter)
+                .hasToString("Verified " + dir + ". 1 file matches the manifest." + LINE_SEPARATOR
+                        + "1 file didn't match the manifest:" + LINE_SEPARATOR
+                        + "- 2.jpg" + LINE_SEPARATOR
+                        + "1 file is missing:" + LINE_SEPARATOR
+                        + "- test/a.txt" + LINE_SEPARATOR
+                        + "1 file is not in the manifest:" + LINE_SEPARATOR
+                        + "- 3.jpg" + LINE_SEPARATOR);
     }
 }

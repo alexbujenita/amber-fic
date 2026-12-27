@@ -1,10 +1,12 @@
 package io.github.alexbujenita.amberfic.core;
 
+import io.github.alexbujenita.amberfic.core.exceptions.ManifestNotFoundException;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +32,8 @@ class ChecksumReader {
         try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             final List<ChecksumEntry> checksumEntries = parseChecksum(reader);
             return new ChecksumManifest(checksumEntries, algorithm);
+        } catch (NoSuchFileException nsfe) {
+            throw new ManifestNotFoundException(path.toString(), nsfe, "Manifest file not found.");
         }
     }
 

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.alexbujenita.amberfic.core.exceptions.ManifestAlreadyExistsException;
+import io.github.alexbujenita.amberfic.core.exceptions.ManifestNotFoundException;
 import io.github.alexbujenita.amberfic.core.exceptions.SourceDirectoryNotFoundException;
 import io.github.alexbujenita.amberfic.core.exceptions.SourceNotDirectoryException;
 import io.github.alexbujenita.amberfic.core.exceptions.StaleTempFileException;
@@ -219,5 +220,15 @@ class AmberficTest {
         assertThat(verifyReport.failedPaths()).isEmpty();
         assertThat(verifyReport.missingPaths()).isEmpty();
         assertThat(verifyReport.newPaths()).containsExactly("3.jpg");
+    }
+
+    @Test
+    void verifyThrowsAnErrorIfManifestIsMissing(@TempDir Path dir) throws IOException {
+        // given some files but no manifest
+        final Path file1 = dir.resolve("1.jpg");
+        Files.writeString(file1, "something");
+
+        // when we call verify on that path then it throws an error
+        assertThatThrownBy(() -> Amberfic.verify(dir)).isInstanceOf(ManifestNotFoundException.class);
     }
 }

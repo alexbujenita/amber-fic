@@ -171,4 +171,21 @@ class VerifyTest {
                         + "1 file is not in the manifest:" + LINE_SEPARATOR
                         + "- 3.jpg" + LINE_SEPARATOR);
     }
+
+    @Test
+    void verifyInformsTheUserIfTheManifestIsMissing(@TempDir Path dir) throws IOException {
+        // given a file, but no manifest
+        final Path file1 = dir.resolve("1.jpg");
+        Files.writeString(file1, "something");
+
+        // when we call the verify command then we get the correct output
+        final String[] argsVerify = {"verify", dir.toString()};
+        final int exitCodeVerify = AmberficCLI.run(cmd, argsVerify);
+
+        assertThat(errorWriter)
+                .hasToString("Manifest file not found, please have a manifest in the root of the folder." + " "
+                        + dir.resolve("amberfic_checksum.sha512") + LINE_SEPARATOR);
+        assertThat(outWriter.toString()).isEmpty();
+        assertThat(exitCodeVerify).isEqualTo(2);
+    }
 }
